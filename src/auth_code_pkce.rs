@@ -24,8 +24,6 @@ use url::Url;
 /// read [`AuthCodeSpotify`](crate::AuthCodeSpotify) for more information about
 /// it. The main difference in this case is that you can avoid storing your
 /// client secret by generating a *code verifier* and a *code challenge*.
-/// However, note that the refresh token obtained with PKCE will only work to
-/// request the next one, after which it'll become invalid.
 ///
 /// There's an [example][example-main] available to learn how to use this
 /// client.
@@ -74,7 +72,11 @@ impl BaseClient for AuthCodePkceSpotify {
                 data.insert(params::REFRESH_TOKEN, refresh_token);
                 data.insert(params::CLIENT_ID, &self.creds.id);
 
-                let token = self.fetch_access_token(&data, None).await?;
+                let mut token = self.fetch_access_token(&data, None).await?;
+
+                if token.refresh_token.is_none() {
+                    token.refresh_token = Some(refresh_token.clone());
+                }
 
                 if let Some(callback_fn) = &*self.get_config().token_callback_fn.clone() {
                     callback_fn.0(token.clone())?;
